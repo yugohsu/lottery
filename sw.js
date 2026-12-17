@@ -1,5 +1,5 @@
 /* 幸運轉盤：離線也能打開（網頁和圖示存在手機、iPad 裡） */
-const CACHE = 'lottery-v3';
+const CACHE = 'lottery-v4';
 const FILES = ['./', './index.html', './wheel-icon-180.png'];
 
 self.addEventListener('install', e => {
@@ -33,7 +33,8 @@ self.addEventListener('fetch', e => {
     // 網路慢或沒網路：3 秒內沒回應就先用存在裝置裡的版本
     const timer = setTimeout(() => fromCache(r).then(m => { if (m) finish(m); }), 3000);
 
-    fetch(r).then(res => {
+    // 頁面一律向網路要最新版，不用瀏覽器舊的暫存
+    fetch(r, isPage ? { cache: 'no-cache' } : undefined).then(res => {
       if (res && res.ok && !res.redirected) {
         const cp = res.clone();
         caches.open(CACHE).then(c => {
