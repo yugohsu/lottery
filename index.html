@@ -46,6 +46,7 @@
   .lr .tag{padding:4px 10px;border-radius:999px;background:var(--main2);color:var(--ink);font-size:15px;font-weight:900;white-space:nowrap}
   .lr button{min-height:44px;padding:0 14px;border-radius:12px;border:2px solid #f0b7b0;background:#fff;color:#c0392b;font-size:18px;font-weight:900}
   .panel textarea{width:100%;font:inherit;font-size:22px;font-weight:800;padding:10px 12px;border-radius:12px;border:2px solid var(--line);color:var(--ink)}
+  .lsclose2{display:block;width:100%;margin-top:14px;min-height:60px;border-radius:16px;border:0;background:var(--main2);color:var(--ink);font-size:22px;font-weight:900}
   .undo{display:block;margin:0 auto;min-height:40px;padding:0 18px;border-radius:999px;border:2px solid var(--line);background:transparent;color:var(--onbg);font-size:16px;font-weight:800}
   .undo:disabled{opacity:.35}
   .left{text-align:center;font-size:20px;font-weight:900;color:var(--onbg);margin-top:10px}
@@ -174,6 +175,7 @@
     <div class="lbl">加人（一行一個，可以一次加好幾個）</div>
     <textarea id="lsAdd" rows="3"></textarea>
     <button class="copy" id="lsAddBtn">加入名單</button>
+    <button class="lsclose2" id="lsClose2">關閉</button>
   </div>
 </div>
 
@@ -713,7 +715,7 @@
     renderLs(); $('lsBox').hidden = false;
     $('lsBox').querySelector('.panel').scrollTop = 0;
   };
-  $('lsClose').onclick = () => { $('lsBox').hidden = true; };
+  $('lsClose').onclick = $('lsClose2').onclick = () => { $('lsBox').hidden = true; };
   $('lsBox').onclick = e => { if (e.target === $('lsBox')) $('lsBox').hidden = true; };
   $('lsList').onclick = async e => {
     const b = e.target.closest('[data-rm]');
