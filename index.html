@@ -86,7 +86,7 @@
   .nmcols{display:grid;grid-template-columns:repeat(2,124px);gap:18px;justify-content:center}
   .nmcols .fl{text-align:center;display:block}
   .nmcols textarea{resize:vertical;line-height:1.35}
-  .nmtip{text-align:center;font-size:16px;font-weight:800;opacity:.7;margin-top:6px}
+  .nmtip{white-space:pre-line;text-align:center;font-size:16px;font-weight:800;opacity:.7;margin-top:6px}
   .msg{font-size:18px;font-weight:800;color:var(--onbg);margin-top:8px;text-align:center}
   .over{position:fixed;inset:0;background:rgba(18,40,92,.72);display:flex;align-items:center;justify-content:center;z-index:20;padding:20px}
   .over[hidden]{display:none}
@@ -135,10 +135,6 @@
 
     <div class="opt"><span>抽過刪除</span><button class="tog on" id="noRepeat">開</button></div>
 
-    <div class="lbl" id="amtLbl">獎金</div>
-    <textarea id="amtIn" rows="6" placeholder="800*10&#10;1000*7&#10;1500*2&#10;2000*2&#10;2500&#10;3000"></textarea>
-    <div class="amthint" id="amtHint"></div>
-
     <div class="lbl">中獎紀錄</div>
     <div id="hist"></div>
     <button class="copy" id="copyWin">複製得獎名單</button>
@@ -165,6 +161,11 @@
       <div><label class="fl">小孩</label><textarea id="edKids" rows="10"></textarea></div>
     </div>
     <div class="nmtip">一行一個名字</div>
+    <div class="nmcols">
+      <div><label class="fl">大人獎金</label><textarea id="edAmtA" rows="6" placeholder="800*10&#10;1000*7&#10;2500&#10;3000"></textarea></div>
+      <div><label class="fl">小孩獎金</label><textarea id="edAmtK" rows="6"></textarea></div>
+    </div>
+    <div class="nmtip" id="edAmtTip"></div>
     <div class="two"><button id="edNo">取消</button><button class="yes" id="edYes">儲存</button></div>
   </div>
 </div>
@@ -502,15 +503,15 @@
     const h = hist(), amap = {};
     ['大人', '小孩'].forEach(n => withAmt(n).forEach(x => { amap[x.at] = x.amt; }));
     $('hist').innerHTML = h.length ? h.map(x => '<div class="h"><span>' + esc(x.who) + '</span><small>' + esc(x.list) + '</small>' + (amap[x.at] != null ? '<span class="amt">' + money(amap[x.at]) + '</span>' : '') + '</div>').join('') : '<div class="empty">還沒有人中獎</div>';
-    renderAmt();
     draw();
   }
 
   /* ---------- 獎金：由上往下依抽中順序發 ---------- */
   function amtKey(n) { return 'lt_amt_' + (S.data ? S.data.key : '') + '_' + n; }
-  function amtSeq(n) {
+  function amtSeq(n) { return parseAmt(store.get(amtKey(n), '')); }
+  function parseAmt(t) {
     const out = [];
-    String(store.get(amtKey(n), '') || '').split(/\n/).forEach(line => {
+    String(t || '').split(/\n/).forEach(line => {
       const m = line.replace(/\s+/g, '').match(/^([\d,]+)(?:[*xX×＊]([\d]+))?$/);
       if (!m) return;
       const v = Number(m[1].replace(/,/g, '')), k = m[2] ? Number(m[2]) : 1;
@@ -523,17 +524,14 @@
     return hist().filter(x => x.list === n).slice().reverse().map((x, i) => ({ who: x.who, at: x.at, amt: seq[i] }));
   }
   function money(v) { return Number(v).toLocaleString('en-US') + ' 元'; }
-  function renderAmt() {
-    const L = curList(), nm = L ? L.name : '';
-    $('amtLbl').textContent = (S.data ? (S.data.tour || '') + ' ' : '') + nm + ' 的獎金（先抽到的拿上面的金額）';
-    const box = $('amtIn');
-    if (document.activeElement !== box) box.value = L ? store.get(amtKey(nm), '') : '';
-    const seq = L ? amtSeq(nm) : [], tot = seq.reduce((a, b) => a + b, 0), n = L ? L.list.length : 0;
-    const hint = $('amtHint');
-    if (!seq.length) { hint.textContent = '寫法：金額*份數，一行一種；只有一份就只寫金額'; hint.className = 'amthint'; return; }
-    hint.textContent = '共 ' + seq.length + ' 份，合計 ' + money(tot) + (seq.length !== n ? '（名單有 ' + n + ' 人，數量不一樣）' : '（剛好 ' + n + ' 人）');
-    hint.className = 'amthint' + (seq.length !== n ? ' warn' : '');
+  function amtTip() {
+    const a = parseAmt($('edAmtA').value), k = parseAmt($('edAmtK').value);
+    const na = names($('edAdults').value).length, nk = names($('edKids').value).length;
+    const part = (lab, seq, n) => seq.length ? lab + ' ' + seq.length + ' 份 ' + money(seq.reduce((x, y) => x + y, 0)) + (seq.length !== n ? '（名單 ' + n + ' 人，數量不同）' : '') : '';
+    const t = [part('大人', a, na), part('小孩', k, nk)].filter(Boolean).join('\n');
+    $('edAmtTip').textContent = t || '獎金寫法：金額*份數，一行一種；先抽到的拿上面的金額';
   }
+  ['edAmtA', 'edAmtK', 'edAdults', 'edKids'].forEach(id => $(id).addEventListener('input', amtTip));
 
   async function loadTour(key) {
     /* 這台已經存過這團：馬上顯示，背景再同步最新的 */
@@ -708,6 +706,9 @@
     $('edName').value = d ? String(d.tour || '').replace(/^\d{1,2}\/\d{1,2}\s*/, '') : '';
     $('edAdults').value = d ? (d.adults || []).join('\n') : '';
     $('edKids').value = d ? (d.kids || []).join('\n') : '';
+    $('edAmtA').value = d && d.key ? store.get('lt_amt_' + d.key + '_大人', '') : '';
+    $('edAmtK').value = d && d.key ? store.get('lt_amt_' + d.key + '_小孩', '') : '';
+    amtTip();
     $('edBox').hidden = false;
   }
   function names(v) {
@@ -839,6 +840,10 @@
       if (r && r.key) key = r.key;
       if (old && old.key !== key) await api({ action: 'delete', key: old.key });
       const renamed = !!(old && old.key !== key);
+      /* 獎金跟著這一團存 */
+      store.set('lt_amt_' + key + '_大人', $('edAmtA').value.trim());
+      store.set('lt_amt_' + key + '_小孩', $('edAmtK').value.trim());
+      if (renamed) { try { localStorage.removeItem('lt_amt_' + old.key + '_大人'); localStorage.removeItem('lt_amt_' + old.key + '_小孩'); } catch (e) {} }
       if (renamed && !prev) prev = old;
       pushUndo({ type: 'unsave', key: key, prev: prev, drop: renamed ? key : '', label: (old ? '取消修改「' : '取消新增「') + tour + '」' });
       $('edBox').hidden = true;
@@ -856,7 +861,6 @@
     $('refBtn').classList.add('busy');
     try { await init(); } finally { $('refBtn').classList.remove('busy'); }
   };
-  $('amtIn').oninput = () => { const L = curList(); if (!L || !S.data) return; store.set(amtKey(L.name), $('amtIn').value); renderAll(); };
   $('setClose').onclick = $('setClose2').onclick = () => { $('setBox').hidden = true; };
   $('setBox').addEventListener('click', e => { if (e.target === $('setBox')) $('setBox').hidden = true; });
   $('pinIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('pinOk').click(); });
