@@ -38,9 +38,9 @@
   .go{display:block;width:100%;max-width:560px;margin:10px auto 0;border:0;border-radius:22px;background:var(--main2);color:var(--ink);font-size:34px;font-weight:900;padding:16px 8px;box-shadow:0 6px 0 #d19f00}
   .go:disabled{opacity:.55}
   .foot{position:relative;margin-top:22px}
-  .winline{min-height:24px;margin:-6px 8px -4px;text-align:center;font-size:16px;font-weight:800;color:var(--onbg);opacity:.8;line-height:1.5;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .winline{min-height:36px;margin:-8px 8px -6px;text-align:center;font-size:26px;font-weight:900;color:var(--onbg);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .winline.new{animation:wl 1.2s ease-out}
-  @keyframes wl{0%{color:#ffc928;opacity:1}100%{opacity:.8}}
+  @keyframes wl{0%{color:#ffc928}100%{color:var(--onbg)}}
   .lsbtn{position:absolute;left:0;bottom:0;min-height:40px;padding:0 16px;border-radius:999px;border:2px solid var(--main2);background:transparent;color:var(--main2);font-size:16px;font-weight:900}
   .lscnt{font-size:22px;font-weight:900;color:#fff;margin:6px 0 4px}
   .lr{display:grid;grid-template-columns:36px minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--card);margin-top:8px}
@@ -355,6 +355,20 @@
     if (!names.length) {
       g.beginPath(); g.arc(0, 0, R, 0, Math.PI * 2); g.fillStyle = '#dbe6f8'; g.fill();
       g.restore();
+      /* 全部抽完：轉盤上直接寫第一名、第二名 */
+      const L0 = curList(), top = L0 ? hist().filter(x => x.list === L0.name).slice(0, 2) : [];
+      const rows = top.map((x, i) => [i ? '第二名' : '第一名', x.who]);
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#12285c';
+      const F = '"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif';
+      rows.forEach((r, i) => {
+        const cy = C + (i ? 1 : -1) * R * 0.52;
+        g.font = '900 ' + Math.round(R * 0.12) + 'px ' + F; g.globalAlpha = .65;
+        g.fillText(r[0], C, cy - R * 0.14);
+        g.globalAlpha = 1;
+        const fs = Math.min(Math.round(R * 0.22), Math.floor(R * 1.3 / Math.max(2, r[1].length)));
+        g.font = '900 ' + fs + 'px ' + F;
+        g.fillText(r[1], C, cy + R * 0.06);
+      });
       $('hub').textContent = '抽完了';
       return;
     }
@@ -400,6 +414,7 @@
     const base = -(pick * a + a / 2) + jitter;
     const cur = ((S.angle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
     let target = S.angle - cur + base;
+    S.lastWin = null; $('winLine').textContent = '';
     const sec = store.get('lt_sec', 3) === 1 ? 1 : 3;
     while (target < S.angle + Math.PI * 2 * (sec === 1 ? 2 : 5)) target += Math.PI * 2;
     const from = S.angle, dur = sec * 1000, t0 = performance.now();
@@ -427,6 +442,7 @@
         $('winList').innerHTML = last
           ? '<div class="rk">第一名</div><div class="w sm">' + esc(last) + '</div><div class="rk">第二名</div><div class="w sm">' + esc(who) + '</div>'
           : '<div class="w">' + esc(who) + '</div>';
+        S.lastWin = { key: S.data.key, list: L.name, text: last ? '第一名 ' + last + '　第二名 ' + who : who };
         renderAll();
         const wl = $('winLine'); wl.classList.remove('new'); void wl.offsetWidth; wl.classList.add('new');
       }
@@ -458,8 +474,8 @@
     if (!L0.some(x => x.id === S.tab) && L0[0]) S.tab = L0[0].id;
     renderPick();
     const r = remaining(), L = curList();
-    const won = L ? hist().filter(x => x.list === L.name).map(x => x.who) : [];
-    $('winLine').textContent = won.length ? '已抽中：' + won.join('、') : '';
+    const lw = S.lastWin;
+    $('winLine').textContent = (lw && L && S.data && lw.key === S.data.key && lw.list === L.name) ? lw.text : '';
     $('left').textContent = L ? '還剩下 ' + r.length + ' 人（共 ' + L.list.length + ' 人）' : '';
     const nr = store.get('lt_norep', true);
     $('noRepeat').classList.toggle('on', nr);
