@@ -60,6 +60,9 @@
   .opt{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;padding:14px;border:2px solid var(--line);border-radius:16px;background:var(--card);font-size:19px;font-weight:900}
   .tog{min-width:84px;min-height:52px;border-radius:26px;border:2px solid var(--line);background:var(--card);font-size:20px;font-weight:900;color:var(--muted)}
   .tog.on{background:var(--ok);border-color:var(--ok);color:#fff}
+  .amthint{font-size:17px;font-weight:800;color:var(--onbg);margin-top:6px}
+  .amthint.warn{color:#ffc928}
+  .h .amt{margin-left:auto;padding:4px 12px;border-radius:999px;background:var(--main2);color:var(--ink);font-size:18px;font-weight:900;white-space:nowrap}
   .h{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 14px;border-radius:14px;background:var(--card);border:2px solid var(--line);margin-top:8px;font-size:20px;font-weight:900}
   .h small{font-size:15px;color:var(--muted);font-weight:800}
   .empty{text-align:center;font-size:20px;font-weight:900;color:var(--onbg);padding:24px 0}
@@ -131,6 +134,10 @@
     <div class="secs" id="secs"><button class="sec" data-sec="1">1 秒</button><button class="sec" data-sec="3">3 秒</button></div>
 
     <div class="opt"><span>抽過刪除</span><button class="tog on" id="noRepeat">開</button></div>
+
+    <div class="lbl" id="amtLbl">獎金</div>
+    <textarea id="amtIn" rows="6" placeholder="800*10&#10;1000*7&#10;1500*2&#10;2000*2&#10;2500&#10;3000"></textarea>
+    <div class="amthint" id="amtHint"></div>
 
     <div class="lbl">中獎紀錄</div>
     <div id="hist"></div>
@@ -492,9 +499,40 @@
       const label = dt && nm.indexOf(dt) === 0 ? nm : (dt + ' ' + nm).trim();
       return '<div class="mg"><div><b>' + esc(label) + '</b><small>' + (t.n ? t.n + ' 人' : '') + (t.updated ? '　' + esc(t.updated) : '') + '</small></div><button data-edit="' + esc(t.key) + '">修改</button><button class="del" data-delk="' + esc(t.key) + '">刪除</button></div>';
     }).join('') : '<div class="empty">還沒有名單</div>';
-    const h = hist();
-    $('hist').innerHTML = h.length ? h.map(x => '<div class="h"><span>' + esc(x.who) + '</span><small>' + esc(x.list) + '</small></div>').join('') : '<div class="empty">還沒有人中獎</div>';
+    const h = hist(), amap = {};
+    ['大人', '小孩'].forEach(n => withAmt(n).forEach(x => { amap[x.at] = x.amt; }));
+    $('hist').innerHTML = h.length ? h.map(x => '<div class="h"><span>' + esc(x.who) + '</span><small>' + esc(x.list) + '</small>' + (amap[x.at] != null ? '<span class="amt">' + money(amap[x.at]) + '</span>' : '') + '</div>').join('') : '<div class="empty">還沒有人中獎</div>';
+    renderAmt();
     draw();
+  }
+
+  /* ---------- 獎金：由上往下依抽中順序發 ---------- */
+  function amtKey(n) { return 'lt_amt_' + (S.data ? S.data.key : '') + '_' + n; }
+  function amtSeq(n) {
+    const out = [];
+    String(store.get(amtKey(n), '') || '').split(/\n/).forEach(line => {
+      const m = line.replace(/\s+/g, '').match(/^([\d,]+)(?:[*xX×＊]([\d]+))?$/);
+      if (!m) return;
+      const v = Number(m[1].replace(/,/g, '')), k = m[2] ? Number(m[2]) : 1;
+      for (let i = 0; i < k && out.length < 1000; i++) out.push(v);
+    });
+    return out;
+  }
+  function withAmt(n) {
+    const seq = amtSeq(n);
+    return hist().filter(x => x.list === n).slice().reverse().map((x, i) => ({ who: x.who, at: x.at, amt: seq[i] }));
+  }
+  function money(v) { return Number(v).toLocaleString('en-US') + ' 元'; }
+  function renderAmt() {
+    const L = curList(), nm = L ? L.name : '';
+    $('amtLbl').textContent = (S.data ? (S.data.tour || '') + ' ' : '') + nm + ' 的獎金（先抽到的拿上面的金額）';
+    const box = $('amtIn');
+    if (document.activeElement !== box) box.value = L ? store.get(amtKey(nm), '') : '';
+    const seq = L ? amtSeq(nm) : [], tot = seq.reduce((a, b) => a + b, 0), n = L ? L.list.length : 0;
+    const hint = $('amtHint');
+    if (!seq.length) { hint.textContent = '寫法：金額*份數，一行一種；只有一份就只寫金額'; hint.className = 'amthint'; return; }
+    hint.textContent = '共 ' + seq.length + ' 份，合計 ' + money(tot) + (seq.length !== n ? '（名單有 ' + n + ' 人，數量不一樣）' : '（剛好 ' + n + ' 人）');
+    hint.className = 'amthint' + (seq.length !== n ? ' warn' : '');
   }
 
   async function loadTour(key) {
@@ -612,10 +650,12 @@
     if (!h.length) { say('還沒有人中獎'); return; }
     const lines = [(S.data && S.data.tour ? S.data.tour + ' ' : '') + '抽獎得獎名單'];
     ['大人', '小孩'].forEach(name => {
-      const w = h.filter(x => x.list === name);
+      const w = withAmt(name);
       if (!w.length) return;
       lines.push('', name);
-      w.forEach((x, i) => lines.push((i + 1) + '. ' + x.who));
+      w.forEach((x, i) => lines.push((i + 1) + '. ' + x.who + (x.amt != null ? '　' + money(x.amt) : '')));
+      const tot = w.reduce((a, x) => a + (x.amt || 0), 0);
+      if (tot) lines.push('合計 ' + money(tot));
     });
     const text = lines.join('\n');
     let ok = false;
@@ -817,6 +857,7 @@
     $('refBtn').classList.add('busy');
     try { await init(); } finally { $('refBtn').classList.remove('busy'); }
   };
+  $('amtIn').oninput = () => { const L = curList(); if (!L || !S.data) return; store.set(amtKey(L.name), $('amtIn').value); renderAll(); };
   $('setClose').onclick = $('setClose2').onclick = () => { $('setBox').hidden = true; };
   $('setBox').addEventListener('click', e => { if (e.target === $('setBox')) $('setBox').hidden = true; });
   $('pinIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('pinOk').click(); });
