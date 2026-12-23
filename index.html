@@ -144,6 +144,7 @@
     <button class="btn2" id="pinBtn">變更密碼</button>
     <div class="offst" id="offState">離線使用：檢查中…</div>
     <div class="msg" id="msg"></div>
+    <button class="lsclose2" id="setClose2">關閉</button>
   </div>
 </div>
 
@@ -442,7 +443,7 @@
         $('winList').innerHTML = last
           ? '<div class="rk">第一名</div><div class="w sm">' + esc(last) + '</div><div class="rk">第二名</div><div class="w sm">' + esc(who) + '</div>'
           : '<div class="w">' + esc(who) + '</div>';
-        S.lastWin = { key: S.data.key, list: L.name, text: last ? '第一名 ' + last + '　第二名 ' + who : who };
+        S.lastWin = { key: S.data.key, list: L.name, at: h[0].at, text: last ? '第一名 ' + last + '　第二名 ' + who : who };
         renderAll();
         const wl = $('winLine'); wl.classList.remove('new'); void wl.offsetWidth; wl.classList.add('new');
       }
@@ -475,7 +476,9 @@
     renderPick();
     const r = remaining(), L = curList();
     const lw = S.lastWin;
-    $('winLine').textContent = (lw && L && S.data && lw.key === S.data.key && lw.list === L.name) ? lw.text : '';
+    /* 只在這次的中獎紀錄還在時顯示（清除紀錄或恢復後就不顯示） */
+    const top = L ? hist().filter(x => x.list === L.name)[0] : null;
+    $('winLine').textContent = (lw && L && S.data && lw.key === S.data.key && lw.list === L.name && top && top.at === lw.at) ? lw.text : '';
     $('left').textContent = L ? '還剩下 ' + r.length + ' 人（共 ' + L.list.length + ' 人）' : '';
     const nr = store.get('lt_norep', true);
     $('noRepeat').classList.toggle('on', nr);
@@ -814,7 +817,7 @@
     $('refBtn').classList.add('busy');
     try { await init(); } finally { $('refBtn').classList.remove('busy'); }
   };
-  $('setClose').onclick = () => { $('setBox').hidden = true; };
+  $('setClose').onclick = $('setClose2').onclick = () => { $('setBox').hidden = true; };
   $('setBox').addEventListener('click', e => { if (e.target === $('setBox')) $('setBox').hidden = true; });
   $('pinIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('pinOk').click(); });
 
