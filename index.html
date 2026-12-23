@@ -38,7 +38,8 @@
   .go{display:block;width:100%;max-width:560px;margin:10px auto 0;border:0;border-radius:22px;background:var(--main2);color:var(--ink);font-size:34px;font-weight:900;padding:16px 8px;box-shadow:0 6px 0 #d19f00}
   .go:disabled{opacity:.55}
   .foot{position:relative;margin-top:22px}
-  .winline{min-height:36px;margin:-8px 8px -6px;text-align:center;font-size:26px;font-weight:900;color:var(--onbg);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .winline{min-height:36px;margin:-8px 8px -6px;text-align:center;font-size:26px;font-weight:900;color:var(--onbg);line-height:1.35}
+  .wtip{display:inline-block;vertical-align:middle;margin-left:6px;padding:3px 12px;border-radius:999px;background:var(--main2);color:var(--ink);font-size:17px;font-weight:900;line-height:1.4}
   .winline.new{animation:wl 1.2s ease-out}
   @keyframes wl{0%{color:#ffc928}100%{color:var(--onbg)}}
   .lsbtn{position:absolute;left:0;bottom:0;min-height:40px;padding:0 16px;border-radius:999px;border:2px solid var(--main2);background:transparent;color:var(--main2);font-size:16px;font-weight:900}
@@ -485,7 +486,15 @@
     const lw = S.lastWin;
     /* 只在這次的中獎紀錄還在時顯示（清除紀錄或恢復後就不顯示） */
     const top = L ? hist().filter(x => x.list === L.name)[0] : null;
-    $('winLine').textContent = (lw && L && S.data && lw.key === S.data.key && lw.list === L.name && top && top.at === lw.at) ? lw.text : '';
+    const showLw = !!(lw && L && S.data && lw.key === S.data.key && lw.list === L.name && top && top.at === lw.at);
+    /* 遊戲提醒：剛抽中的這位要玩遊戲，或下一抽要玩遊戲 */
+    let tip = '';
+    if (L && L.name === '大人' && S.data) {
+      const k = hist().filter(x => x.list === '大人').length;
+      const cur = showLw && k ? noteAt(k - 1) : '', nx = remaining().length ? noteAt(k) : '';
+      tip = cur ? cur : (nx ? '下一抽：' + nx : '');
+    }
+    $('winLine').innerHTML = (showLw ? esc(lw.text) : '') + (tip ? ' <span class="wtip">' + esc(tip) + '</span>' : '');
     $('left').textContent = L ? '還剩下 ' + r.length + ' 人（共 ' + L.list.length + ' 人）' : '';
     const nr = store.get('lt_norep', true);
     $('noRepeat').classList.toggle('on', nr);
@@ -509,16 +518,26 @@
   function amtKey(n) { return 'lt_amt_' + (S.data ? S.data.key : '') + '_' + n; }
   /* 只有大人抽獎金 */
   function amtSeq(n) { return n === '大人' ? parseAmt(store.get(amtKey(n), '')) : []; }
-  function parseAmt(t) {
+  /* 每一行：金額、份數、備註（例如 5000x1～玩遊戲(先抽2直接猜拳)），一律由小到大排 */
+  function amtLines(t) {
     const out = [];
-    String(t || '').split(/\n/).forEach(line => {
-      const m = line.replace(/\s+/g, '').match(/^([\d,]+)(?:[*xX×＊]([\d]+))?$/);
+    String(t || '').split(/\n/).forEach((raw, idx) => {
+      const m = raw.trim().match(/^([\d,]+)\s*(?:[*xX×＊]\s*(\d+))?\s*(.*)$/);
       if (!m) return;
-      const v = Number(m[1].replace(/,/g, '')), k = m[2] ? Number(m[2]) : 1;
-      for (let i = 0; i < k && out.length < 1000; i++) out.push(v);
+      const note = m[3].replace(/^[～~〜\-－:：、,，\s]+/, '').trim();
+      out.push({ v: Number(m[1].replace(/,/g, '')), k: m[2] ? Number(m[2]) : 1, note: note, raw: raw.trim(), idx: idx });
     });
+    return out.sort((a, b) => a.v - b.v || a.idx - b.idx);
+  }
+  function expandAmt(t) {
+    const out = [];
+    amtLines(t).forEach(x => { for (let i = 0; i < x.k && out.length < 1000; i++) out.push(x); });
     return out;
   }
+  function parseAmt(t) { return expandAmt(t).map(x => x.v); }
+  function sortAmtText(t) { return amtLines(t).map(x => x.raw).join('\n'); }
+  /* 這一團大人的第 i 抽（從 0 算）有沒有要玩遊戲 */
+  function noteAt(i) { const e = expandAmt(store.get(amtKey('大人'), ''))[i]; return e ? e.note : ''; }
   function withAmt(n) {
     const seq = amtSeq(n);
     return hist().filter(x => x.list === n).slice().reverse().map((x, i) => ({ who: x.who, at: x.at, amt: seq[i] }));
@@ -526,8 +545,9 @@
   function money(v) { return Number(v).toLocaleString('en-US') + ' 元'; }
   function amtTip() {
     const a = parseAmt($('edAmtA').value), na = names($('edAdults').value).length;
+    const games = amtLines($('edAmtA').value).filter(x => x.note).length;
     $('edAmtTip').textContent = a.length
-      ? '共 ' + a.length + ' 份 ' + money(a.reduce((x, y) => x + y, 0)) + (a.length !== na ? '（大人 ' + na + ' 人，數量不同）' : '（大人剛好 ' + na + ' 人）')
+      ? (games ? '有 ' + games + ' 種要玩遊戲，抽到時會提醒你\n' : '') + '儲存後會自動由小到大排\n共 ' + a.length + ' 份 ' + money(a.reduce((x, y) => x + y, 0)) + (a.length !== na ? '（大人 ' + na + ' 人，數量不同）' : '（大人剛好 ' + na + ' 人）')
       : '只有大人抽獎金。寫法：金額*份數，一行一種，先抽到的拿上面的金額';
   }
   ['edAmtA', 'edAdults'].forEach(id => $(id).addEventListener('input', amtTip));
@@ -839,7 +859,7 @@
       if (old && old.key !== key) await api({ action: 'delete', key: old.key });
       const renamed = !!(old && old.key !== key);
       /* 獎金跟著這一團存 */
-      store.set('lt_amt_' + key + '_大人', $('edAmtA').value.trim());
+      store.set('lt_amt_' + key + '_大人', sortAmtText($('edAmtA').value));
       if (renamed) { try { localStorage.removeItem('lt_amt_' + old.key + '_大人'); localStorage.removeItem('lt_amt_' + old.key + '_小孩'); } catch (e) {} }
       if (renamed && !prev) prev = old;
       pushUndo({ type: 'unsave', key: key, prev: prev, drop: renamed ? key : '', label: (old ? '取消修改「' : '取消新增「') + tour + '」' });
