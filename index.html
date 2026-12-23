@@ -407,7 +407,11 @@
     const d = S.data, opts = [];
     S.tours.forEach(t => {
       const isCur = d && t.key === d.key;
-      const L = isCur ? lists() : [{ id: 'adults', name: '大人' }, { id: 'kids', name: '小孩' }];
+      /* 只列出有名字的名單：只加大人就不出現小孩 */
+      const c = isCur ? null : store.get('lt_cache_' + t.key, null);
+      const L = isCur ? lists() : c
+        ? [{ id: 'adults', name: '大人', n: (c.adults || []).length }, { id: 'kids', name: '小孩', n: (c.kids || []).length }].filter(x => x.n)
+        : [{ id: 'adults', name: '大人' }, { id: 'kids', name: '小孩' }];
       L.forEach(x => {
         const v = t.key + '|' + x.id;
         const sel = isCur && x.id === S.tab;
@@ -511,7 +515,7 @@
       store.set('lt_tours', S.tours);
       if (!S.tours.length) { S.data = null; renderAll(); say('還沒有任何抽獎名單，請先在 Excel 按「上傳到轉盤」'); return; }
       const key = (S.data && S.tours.some(t => t.key === S.data.key)) ? S.data.key : pickDefault();
-      prefetchAll();
+      prefetchAll().then(() => renderPick());
       await loadTour(key);
     } catch (e) {
       const tours = store.get('lt_tours', []).filter(t => store.get('lt_cache_' + t.key, null));
