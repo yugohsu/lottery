@@ -648,14 +648,13 @@
   $('copyWin').onclick = async () => {
     const h = hist().slice().reverse();
     if (!h.length) { say('還沒有人中獎'); return; }
-    const lines = [(S.data && S.data.tour ? S.data.tour + ' ' : '') + '抽獎得獎名單'];
+    /* 只輸出「名字金額」，例如：王曉明3000 */
+    const lines = [];
     ['大人', '小孩'].forEach(name => {
       const w = withAmt(name);
       if (!w.length) return;
-      lines.push('', name);
-      w.forEach((x, i) => lines.push((i + 1) + '. ' + x.who + (x.amt != null ? '　' + money(x.amt) : '')));
-      const tot = w.reduce((a, x) => a + (x.amt || 0), 0);
-      if (tot) lines.push('合計 ' + money(tot));
+      if (lines.length) lines.push('');
+      w.forEach(x => lines.push(x.who + (x.amt != null ? String(x.amt) : '')));
     });
     const text = lines.join('\n');
     let ok = false;
