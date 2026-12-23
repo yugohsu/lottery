@@ -28,7 +28,7 @@
   .pclose{min-height:48px;padding:0 20px;border-radius:14px;border:0;background:var(--main2);color:var(--ink);font-size:20px;font-weight:900}
   .pick{appearance:none;-webkit-appearance:none;font-size:20px;font-weight:900;color:var(--ink);height:52px;padding:0 40px 0 14px;line-height:1.2;border-radius:12px;border:2px solid var(--line);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='10'%3E%3Cpath d='M1 1l7 7 7-7' fill='none' stroke='%2312285c' stroke-width='3'/%3E%3C/svg%3E") no-repeat right 14px center;text-overflow:ellipsis}
   .first{min-height:calc(100vh - max(6px,env(safe-area-inset-top)) - 14px);min-height:calc(100svh - max(6px,env(safe-area-inset-top)) - 14px - env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;padding-top:26px}
-  .stage{position:relative;width:max(220px,min(calc(100vw - 12px),620px,calc(100vh - 318px)));width:max(220px,min(calc(100vw - 12px),620px,calc(100svh - 318px - env(safe-area-inset-top) - env(safe-area-inset-bottom))));aspect-ratio:1;margin:auto;flex:none}
+  .stage{position:relative;width:max(220px,min(calc(100vw - 12px),620px,calc(100vh - 340px)));width:max(220px,min(calc(100vw - 12px),620px,calc(100svh - 340px - env(safe-area-inset-top) - env(safe-area-inset-bottom))));aspect-ratio:1;margin:auto;flex:none}
   .ctrl{padding:0 6px 6px}
   .quick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 4px}
   .quick button{min-height:48px;border-radius:14px;border:2px solid var(--line);background:transparent;color:#fff;font-size:19px;font-weight:900}
@@ -38,6 +38,9 @@
   .go{display:block;width:100%;max-width:560px;margin:10px auto 0;border:0;border-radius:22px;background:var(--main2);color:var(--ink);font-size:34px;font-weight:900;padding:16px 8px;box-shadow:0 6px 0 #d19f00}
   .go:disabled{opacity:.55}
   .foot{position:relative;margin-top:22px}
+  .winline{min-height:24px;margin:-6px 8px -4px;text-align:center;font-size:16px;font-weight:800;color:var(--onbg);opacity:.8;line-height:1.5;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .winline.new{animation:wl 1.2s ease-out}
+  @keyframes wl{0%{color:#ffc928;opacity:1}100%{opacity:.8}}
   .lsbtn{position:absolute;left:0;bottom:0;min-height:40px;padding:0 16px;border-radius:999px;border:2px solid var(--main2);background:transparent;color:var(--main2);font-size:16px;font-weight:900}
   .lscnt{font-size:22px;font-weight:900;color:#fff;margin:6px 0 4px}
   .lr{display:grid;grid-template-columns:36px minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--card);margin-top:8px}
@@ -103,6 +106,7 @@
   <section class="first">
   <div class="top"><button class="gear" id="refBtn" aria-label="線上同步名單"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button><select class="pick" id="pick" aria-label="選擇名單"></select><button class="gear" id="gearBtn" aria-label="設定"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
 
+  <div class="winline" id="winLine"></div>
   <div class="stage" id="stage">
     <svg class="pin" viewBox="0 0 60 70" aria-hidden="true"><path d="M30 68 L6 14 A26 26 0 0 1 54 14 Z" fill="#ffc928" stroke="#12285c" stroke-width="5" stroke-linejoin="round"/><circle cx="30" cy="20" r="7" fill="#12285c"/></svg>
     <canvas id="wheel" width="1120" height="1120"></canvas>
@@ -423,7 +427,8 @@
         $('winList').innerHTML = last
           ? '<div class="rk">第一名</div><div class="w sm">' + esc(last) + '</div><div class="rk">第二名</div><div class="w sm">' + esc(who) + '</div>'
           : '<div class="w">' + esc(who) + '</div>';
-        $('winBox').hidden = false;
+        renderAll();
+        const wl = $('winLine'); wl.classList.remove('new'); void wl.offsetWidth; wl.classList.add('new');
       }
     })(t0);
   }
@@ -453,6 +458,8 @@
     if (!L0.some(x => x.id === S.tab) && L0[0]) S.tab = L0[0].id;
     renderPick();
     const r = remaining(), L = curList();
+    const won = L ? hist().filter(x => x.list === L.name).map(x => x.who) : [];
+    $('winLine').textContent = won.length ? '已抽中：' + won.join('、') : '';
     $('left').textContent = L ? '還剩下 ' + r.length + ' 人（共 ' + L.list.length + ' 人）' : '';
     const nr = store.get('lt_norep', true);
     $('noRepeat').classList.toggle('on', nr);
