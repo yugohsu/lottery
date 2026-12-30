@@ -43,6 +43,7 @@
   .gear:disabled{opacity:.35}
   .winline{min-height:32px;margin:-2px 0 4px;padding:0 54px;text-align:center;font-size:26px;font-weight:900;color:var(--onbg);line-height:1.35}
   .wtip{display:inline-block;vertical-align:middle;margin-left:6px;padding:3px 12px;border-radius:999px;background:var(--main2);color:var(--ink);font-size:17px;font-weight:900;line-height:1.4}
+  .wtip.full{background:#fff;color:#12285c;border:2px solid var(--main2)}
   .winline.new{animation:wl 1.2s ease-out}
   @keyframes wl{0%{color:#ffc928}100%{color:var(--onbg)}}
   .lsbtn{position:absolute;left:0;bottom:0;min-height:40px;padding:0 16px;border-radius:999px;border:2px solid var(--main2);background:transparent;color:var(--main2);font-size:16px;font-weight:900}
@@ -489,13 +490,19 @@
     const top = L ? hist().filter(x => x.list === L.name)[0] : null;
     const showLw = !!(lw && L && S.data && lw.key === S.data.key && lw.list === L.name && top && top.at === lw.at);
     /* 遊戲提醒：剛抽中的這位要玩遊戲，或下一抽要玩遊戲 */
-    let tip = '';
+    let tip = '', full = '';
     if (L && L.name === '大人' && S.data) {
       const k = hist().filter(x => x.list === '大人').length;
       const cur = showLw && k ? noteAt(k - 1) : '', nx = remaining().length ? noteAt(k) : '';
       tip = cur ? cur : (nx ? '下一抽：' + nx : '');
+      /* 數量提醒：某個金額的份數剛好抽完 */
+      const seq = expandAmt(store.get(amtKey('大人'), ''));
+      const done = k ? seq[k - 1] : null;
+      if (done && seq[k] !== done) {
+        full = done.v.toLocaleString('en-US') + ' 的 ' + done.k + ' 位抽完了' + (seq[k] ? '，下一抽換 ' + seq[k].v.toLocaleString('en-US') : '');
+      }
     }
-    $('winLine').innerHTML = (showLw ? esc(lw.text) : '') + (tip ? ' <span class="wtip">' + esc(tip) + '</span>' : '');
+    $('winLine').innerHTML = (showLw ? esc(lw.text) : '') + (tip ? ' <span class="wtip">' + esc(tip) + '</span>' : '') + (full ? ' <span class="wtip full">' + esc(full) + '</span>' : '');
     $('left').textContent = L ? '還剩下 ' + r.length + ' 人（共 ' + L.list.length + ' 人）' : '';
     const nr = store.get('lt_norep', true);
     $('noRepeat').classList.toggle('on', nr);
